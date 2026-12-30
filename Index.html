@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitcoin Bot Arena</title>
+<!-- Bootstrap 5 CSS: loads when you host this file yourself (Netlify, Render, Neocities). The inline styles below keep the page working without it. -->
+<link href="bootstrap@5.3.3/dist/css/bootstrap.min.css">https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1a1d24;--muted:#6b7280;--line:#e2e5ea;--up:#16a34a;--down:#dc2626;--gold:#f59e0b;--blue:#2563eb;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1117;--card:#171b24;--text:#e8eaf0;--muted:#8b93a3;--line:#262c38;--up:#34d399;--down:#f87171;--gold:#fbbf24;--blue:#60a5fa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1117;--card:#171b24;--text:#e8eaf0;--muted:#8b93a3;--line:#262c38;--up:#34d399;--down:#f87171;--gold:#fbbf24;--blue:#60a5fa;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+/* minimal Bootstrap-compatible shim */
+.container{max-width:960px;margin:0 auto;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.col{flex:1 1 220px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.d-flex{display:flex}.flex-wrap{flex-wrap:wrap}.gap-2{gap:8px}.mb-3{margin-bottom:12px}.mt-3{margin-top:12px}
+.justify-content-between{justify-content:space-between}.align-items-center{align-items:center}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:600;color:#fff;cursor:pointer;font-size:1rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-success{background:#16a34a}.btn-danger{background:#dc2626}.btn-warning{background:#d97706}.btn-secondary{background:#4b5563}.btn-primary{background:#2563eb}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700}
+.bg-success{background:#16a34a;color:#fff}.bg-secondary{background:#6b7280;color:#fff}
+.text-muted{color:var(--muted)}
+h1{font-size:1.4rem;margin:0}h2{font-size:.85rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.big{font-size:1.5rem;font-weight:700}.up{color:var(--up)}.down{color:var(--down)}
+canvas{width:100%;height:240px;display:block}
+#log{max-height:180px;overflow-y:auto;font-size:.85rem;font-family:ui-monospace,Menlo,monospace}
+#log div{padding:3px 0;border-bottom:1px solid var(--line)}
+.lead{border-color:var(--gold)}
+.btn-info{background:#0891b2}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.overlay.show{display:flex}
+.modal-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:400px}
+.form-control,.form-select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1rem;margin:4px 0 12px}
+label{font-size:.85rem;color:var(--muted)}
+#wMsg{font-size:.85rem;min-height:1.2em;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>₿ Bitcoin Bot Arena</h1>
+    <span id="status" class="badge bg-secondary">STOPPED</span>
+  </div>
+  <div class="card mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div><h2>BTC / USD (simulated)</h2><div class="big" id="price">$60,000.00</div></div>
+      <div class="text-muted" id="tickInfo">Tick 0</div>
+    </div>
+    <canvas id="chart"></canvas>
+    <div class="text-muted" style="font-size:.8rem">Blue = price · Amber = fast average · Grey = slow average · ▲ ▼ = bot trades</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <button id="startBtn" class="btn btn-success">▶ Start</button>
+    <button id="stopBtn" class="btn btn-danger" disabled>■ Stop</button>
+    <button id="resetBtn" class="btn btn-secondary">↺ Reset</button>
+  </div>
+  <div class="row mb-3">
+    <div class="col card" id="youCard">
+      <h2>You</h2>
+      <div class="big" id="youVal">$10,000.00</div>
+      <div class="text-muted">Cash <span id="youCash"></span> · BTC <span id="youBtc"></span></div>
+      <div class="text-muted">Withdrawn <span id="wTotal">R0.00</span></div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button id="buyBtn" class="btn btn-success" disabled>Buy 25%</button>
+        <button id="sellBtn" class="btn btn-warning" disabled>Sell 25%</button>
+        <button id="withdrawBtn" class="btn btn-info">🏦 Withdraw</button>
+      </div>
+    </div>
+    <div class="col card" id="botCard">
+      <h2>🤖 AI Bot</h2>
+      <div class="big" id="botVal">$10,000.00</div>
+      <div class="text-muted">Cash <span id="botCash"></span> · BTC <span id="botBtc"></span></div>
+      <div class="text-muted mt-3" id="botThought">Waiting for data…</div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Trade log</h2>
+    <div id="log"></div>
+  </div>
+</div>
+<div class="overlay" id="wModal">
+  <div class="modal-box">
+    <h1 class="mb-3">🏦 Withdraw to bank</h1>
+    <label for="wBank">South African bank</label>
+    <select id="wBank" class="form-select"></select>
+    <label for="wAmt">Amount (USD) · available <span id="wAvail"></span></label>
+    <input id="wAmt" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+    <div class="mb-3">You receive: <b id="wZar">R0.00</b> <span class="text-muted">(1 USD = R<span id="wRate"></span>, demo rate)</span></div>
+    <div id="wMsg"></div>
+    <div class="d-flex gap-2">
+      <button id="wMax" class="btn btn-secondary">Max</button>
+      <button id="wCancel" class="btn btn-secondary">Cancel</button>
+      <button id="wConfirm" class="btn btn-success">Confirm</button>
+    </div>
+    <div class="text-muted mt-3" style="font-size:.78rem">Game money only. This is a simulation: no real funds move and no bank details are collected. Sell your BTC first to withdraw it as cash.</div>
+  </div>
+</div>
+<script>
+const START_CASH = 10000, MAX_POINTS = 90;
+const $ = id => document.getElementById(id);
+let price, hist, you, bot, marks, tick, timer = null, trend = 0, withdrawnZar = 0;
+const RATE = 18.2;
+const BANKS = ['FNB', 'Standard Bank', 'Absa', 'Nedbank', 'Capitec', 'Discovery Bank', 'TymeBank', 'African Bank', 'Investec'];
+const zar = n => 'R' + n.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmt = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const mk = () => ({cash: START_CASH, btc: 0});
+const value = p => p.cash + p.btc * price;
+function reset() {
+  stop();
+  price = 60000; hist = [price]; you = mk(); bot = mk(); marks = []; withdrawnZar = 0; tick = 0; trend = 0;
+  $('log').innerHTML = '';
+  $('botThought').textContent = 'Waiting for data…';
+  render();
+}
+function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) * 2; }
+function sma(n, offset = 0) {
+  const s = hist.slice(hist.length - n - offset, hist.length - offset);
+  return s.reduce((a, b) => a + b, 0) / s.length;
+}
+function rsi(n = 14) {
+  const s = hist.slice(-n - 1);
+  let g = 0, l = 0;
+  for (let i = 1; i < s.length; i++) { const d = s[i] - s[i - 1]; d > 0 ? g += d : l -= d; }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+function log(who, msg) {
+  const d = document.createElement('div');
+  d.textContent = `[${tick}] ${who}: ${msg}`;
+  $('log').prepend(d);
+  while ($('log').children.length > 40) $('log').lastChild.remove();
+}
+function trade(p, who, side, frac) {
+  if (side === 'buy' && p.cash > 1) {
+    const spend = p.cash * frac, qty = spend / price;
+    p.cash -= spend; p.btc += qty;
+    log(who, `bought ${qty.toFixed(5)} BTC at ${fmt(price)}`);
+    return true;
+  }
+  if (side === 'sell' && p.btc > 0) {
+    const qty = p.btc * frac;
+    p.btc -= qty; p.cash += qty * price;
+    log(who, `sold ${qty.toFixed(5)} BTC at ${fmt(price)}`);
+    return true;
+  }
+  return false;
+}
+function botThink() {
+  if (hist.length < 16) { $('botThought').textContent = 'Collecting price data…'; return; }
+  const f = sma(5), s = sma(15), pf = sma(5, 1), ps = sma(15, 1), r = rsi();
+  let mood = f > s ? 'Uptrend' : 'Downtrend';
+  if (pf <= ps && f > s && r < 70) {
+    if (trade(bot, '🤖 Bot', 'buy', 0.6)) marks.push({i: tick, side: 'buy', p: price});
+    mood = 'Bullish crossover → buy';
+  } else if ((pf >= ps && f < s) || r > 78) {
+    if (trade(bot, '🤖 Bot', 'sell', 1)) marks.push({i: tick, side: 'sell', p: price});
+    mood = r > 78 ? 'Overbought → sell' : 'Bearish crossover → sell';
+  }
+  $('botThought').textContent = `${mood} · RSI ${r.toFixed(0)}`;
+}
+function step() {
+  tick++;
+  if (tick % 15 === 1) trend = (Math.random() - 0.5) * 0.006;
+  price = Math.max(1000, price * (1 + trend + gauss() * 0.004));
+  hist.push(price);
+  if (hist.length > MAX_POINTS) hist.shift();
+  botThink();
+  render();
+}
+function start() {
+  if (timer) return;
+  timer = setInterval(step, 700);
+  setUI(true);
+}
+function stop() {
+  clearInterval(timer); timer = null;
+  setUI(false);
+}
+function setUI(on) {
+  $('startBtn').disabled = on; $('stopBtn').disabled = !on;
+  $('buyBtn').disabled = !on; $('sellBtn').disabled = !on;
+  $('status').textContent = on ? 'RUNNING' : 'STOPPED';
+  $('status').className = 'badge ' + (on ? 'bg-success' : 'bg-secondary');
+}
+function render() {
+  $('price').textContent = fmt(price);
+  $('tickInfo').textContent = 'Tick ' + tick;
+  $('wTotal').textContent = zar(withdrawnZar);
+  for (const [k, p] of [['you', you], ['bot', bot]]) {
+    const v = value(p), pl = v - START_CASH;
+    $(k + 'Val').innerHTML = `${fmt(v)} <small class="${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '+' : ''}${pl.toFixed(2)}</small>`;
+    $(k + 'Cash').textContent = fmt(p.cash);
+    $(k + 'Btc').textContent = p.btc.toFixed(5);
+  }
+  const yv = value(you), bv = value(bot);
+  $('youCard').classList.toggle('lead', yv > bv);
+  $('botCard').classList.toggle('lead', bv > yv);
+  drawChart();
+}
+function drawChart() {
+  const c = $('chart'), dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const x = c.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, w, h);
+  const cs = getComputedStyle(document.documentElement);
+  const lo = Math.min(...hist) * 0.998, hi = Math.max(...hist) * 1.002;
+  const X = i => (i / (MAX_POINTS - 1)) * (w - 8) + 4;
+  const Y = p => h - 8 - ((p - lo) / (hi - lo || 1)) * (h - 16);
+  x.strokeStyle = cs.getPropertyValue('--line'); x.lineWidth = 1;
+  for (let g = 0; g < 4; g++) { const y = 8 + g * (h - 16) / 3; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+  const line = (arr, col, lw) => {
+    x.beginPath(); x.strokeStyle = col; x.lineWidth = lw;
+    arr.forEach((p, i) => i ? x.lineTo(X(i), Y(p)) : x.moveTo(X(i), Y(p)));
+    x.stroke();
+  };
+  if (hist.length > 15) {
+    const avg = n => hist.map((_, i) => i + 1 < n ? null : hist.slice(i + 1 - n, i + 1).reduce((a, b) => a + b) / n);
+    for (const [n, col] of [[15, '#9ca3af'], [5, '#f59e0b']]) {
+      const a = avg(n); x.beginPath(); x.strokeStyle = col; x.lineWidth = 1.2; let st = false;
+      a.forEach((p, i) => { if (p === null) return; st ? x.lineTo(X(i), Y(p)) : (x.moveTo(X(i), Y(p)), st = true); });
+      x.stroke();
+    }
+  }
+  line(hist, cs.getPropertyValue('--blue'), 2);
+  const offset = tick - hist.length + 1;
+  marks.forEach(m => {
+    const i = m.i - offset; if (i < 0) return;
+    x.fillStyle = m.side === 'buy' ? '#16a34a' : '#dc2626';
+    x.font = '14px sans-serif';
+    x.fillText(m.side === 'buy' ? '▲' : '▼', X(i) - 6, Y(m.p) + (m.side === 'buy' ? 16 : -6));
+  });
+}
+$('startBtn').onclick = start;
+$('stopBtn').onclick = stop;
+$('resetBtn').onclick = reset;
+$('buyBtn').onclick = () => { if (trade(you, 'You', 'buy', 0.25)) render(); };
+$('sellBtn').onclick = () => { if (trade(you, 'You', 'sell', 0.25)) render(); };
+$('wBank').innerHTML = BANKS.map(b => `<option>${b}</option>`).join('');
+$('wRate').textContent = RATE.toFixed(2);
+const wMsg = (t, ok) => { $('wMsg').textContent = t; $('wMsg').className = ok ? 'up' : 'down'; };
+const wPreview = () => { $('wZar').textContent = zar((parseFloat($('wAmt').value) || 0) * RATE); };
+$('withdrawBtn').onclick = () => {
+  $('wAvail').textContent = fmt(you.cash); $('wAmt').value = ''; wMsg('', true); wPreview();
+  $('wModal').classList.add('show');
+};
+$('wCancel').onclick = () => $('wModal').classList.remove('show');
+$('wMax').onclick = () => { $('wAmt').value = Math.floor(you.cash * 100) / 100; wPreview(); };
+$('wAmt').oninput = wPreview;
+$('wConfirm').onclick = () => {
+  const amt = parseFloat($('wAmt').value);
+  if (!(amt > 0)) return wMsg('Enter an amount greater than zero.', false);
+  if (amt > you.cash + 0.001) return wMsg('Not enough cash. Sell some BTC first.', false);
+  you.cash = Math.max(0, you.cash - amt);
+  withdrawnZar += amt * RATE;
+  log('You', `withdrew ${fmt(amt)} (${zar(amt * RATE)}) to ${$('wBank').value}`);
+  $('wModal').classList.remove('show');
+  render();
+};
+window.addEventListener('resize', drawChart);
+reset();
+</script>
+</body>
+</html>
